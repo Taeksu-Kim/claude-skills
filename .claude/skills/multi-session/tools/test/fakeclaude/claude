@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""가짜 claude — multi-session 도구 시험용. 상태는 FAKE_DIR 의 agents.json, 호출은 calls.log."""
+import json, os, sys
+D = os.environ["FAKE_DIR"]
+A = os.path.join(D, "agents.json")
+args = sys.argv[1:]
+with open(os.path.join(D, "calls.log"), "a") as f:
+    f.write(" ".join(a[:40] for a in args) + "\n")
+def load():
+    return json.load(open(A)) if os.path.exists(A) else []
+if args[:2] == ["agents", "--json"]:
+    print(json.dumps(load())); sys.exit(0)
+if args and args[0] in ("stop", "rm"):
+    i = args[1]
+    if args[0] == "rm" and i in os.environ.get("FAKE_FAIL_RM", "").split(","):
+        print("background service may be restarting"); sys.exit(1)
+    if args[0] == "rm":
+        json.dump([x for x in load() if x.get("id") != i], open(A, "w"))
+    sys.exit(0)
+if "-p" in args:
+    prompt = sys.stdin.read()
+    if "역할 3개를 고른다" in prompt or "역할** 3개" in prompt:
+        roles = [{"name": n, "criteria": ["a", "b"], "first_doubt": "x", "focus": "y"} for n in ("R1", "R2", "FAILME")]
+        print(json.dumps({"result": "```json\n" + json.dumps({"roles": roles}) + "\n```", "total_cost_usd": 0.01})); sys.exit(0)
+    if "FAILME" in prompt:
+        print(json.dumps({"is_error": True, "subtype": "error_max_budget_usd", "total_cost_usd": 0.97})); sys.exit(1)
+    print(json.dumps({"result": "검토: 보인 파일 " + ",".join(sorted(os.listdir("."))), "total_cost_usd": 0.12})); sys.exit(0)
+print("fake: 모르는 호출 " + " ".join(args)); sys.exit(2)

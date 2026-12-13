@@ -10,6 +10,7 @@ Claude Code 스킬 배포본. 쓰려면 이 레포를 클론하고, 레포 폴�
 | `ko-writing` | 한국어 글을 AI 티 없이 쓰고 고치기 — 쓸 때는 재료 고르기, 고칠 때는 걸리는 곳만. 패턴 목록은 humanize-ko(MIT) 기반, 출처는 `THIRD_PARTY.md` |
 | `frame-check` | 순위·추천·원인 결론을 쓰기 직전에 판단 근거(데이터가 목표를 재나)·판단 기준(목표와 같나)·범위를 점검. 착수 정리는 아래 CLAUDE.md 줄이 맡는다 (실험 단계 — 근거가 가상 케이스 하나) |
 | `experiment-design` | 실험·평가를 돌리기 전에 러프(방향 확인)인지 정밀(결정용)인지 정하고, 기존 기록 재분석처럼 가장 싼 단계부터 올라가는 계획을 낸다 |
+| `multi-session` | 큰 일을 나눌지 먼저 판단하고(작은·중간 일은 대부분 나누지 않음), 나누면 작업 세션(`claude --bg`)끼리 필요한 것만 주고받게 하거나 서브에이전트로 맡긴다. 띄우기·상한·정리·감시는 `tools/sessions.py`, 모델·effort 표는 `routing.md` |
 
 ## frame-check와 함께 쓰는 CLAUDE.md 줄
 요청 정리는 스킬이 아니라 프로젝트 `CLAUDE.md`에 둔다 — 스킬 본문은 모델이 행동을 시작한 뒤에 도착해 "작업 전에" 지시가 지켜지지 않았다
@@ -20,6 +21,22 @@ Claude Code 스킬 배포본. 쓰려면 이 레포를 클론하고, 레포 폴�
   겉으로 물은 것 / 실제로 해결하려는 것 / 끝나면 무엇이 줄거나 늘어야 하나(잴 수 있는 양). 요청에 없는 부분은 `가정:`.
   순위·추천·원인을 결론 내기 직전 점검은 `frame-check` 스킬.
 ```
+
+## multi-session 쓸 때
+- 필요한 것: 백그라운드 세션을 지원하는 Claude Code (`claude agents --json`이 돌아야 한다 — 안 되면 스킬이 서브에이전트 방식으로 돌아간다), `python3`.
+- 서브에이전트·작업 세션의 모델·effort 표는 스킬 안 `routing.md` 한 곳에 있다. 스킬을 안 부르고 띄울 때도 쓰려면 프로젝트 `CLAUDE.md`에 가리키는 줄만 둔다
+  (표를 옮겨 적으면 두 곳이 어긋난다):
+```
+- Agent 도구로 서브에이전트를, `claude --bg`로 작업 세션을 띄우기 전에 `.claude/skills/multi-session/routing.md` 를 읽고
+  일의 모양으로 모델을 고르고 effort 를 늘 명시한다 (기본 effort 는 medium 이라 안 적으면 표대로 안 돈다).
+```
+- 머신마다 다른 값은 `~/.claude/multi-session.local.md`에 적는다 (없으면 기본값 `python3`, task 폴더 `~/.claude/multi-session-tasks/`). 예:
+```
+- 파이썬: /path/to/python
+- task 폴더: /path/to/tasks/   (git 저장소 밖이어야 한다)
+- 자원: RAM 16GB, GPU 1장 — 무거운 작업은 동시에 하나만
+```
+- 도구 시험: `python3 .claude/skills/multi-session/tools/test/run_tests.py` (가짜 `claude`로 돌려 진짜 세션·모델은 안 부른다, 약 10초).
 
 ## 운영 (작업본 → 배포본)
 - 작업본은 작성자의 로컬 프로젝트에 있다. 고치기·실험은 거기서 하고, 이 레포는 직접 고치지 않는다.
